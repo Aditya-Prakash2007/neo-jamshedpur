@@ -3,11 +3,13 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IUser extends Document {
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string | null;
+  googleId?: string | null;
+  provider: 'credentials' | 'google';
   role: 'citizen' | 'employer' | 'publisher' | 'admin';
   reputationScore: number;
   sector: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
   isActive: boolean;
   lastLoginAt?: Date;
   emailVerified: boolean;
@@ -15,6 +17,7 @@ export interface IUser extends Document {
   bio: string;
   deletedAt?: Date;
   reputationTier: string;
+  isOnboarded: boolean;
 }
 
 const userSchema = new Schema<IUser>({
@@ -33,7 +36,17 @@ const userSchema = new Schema<IUser>({
   },
   passwordHash: {
     type: String,
-    required: true
+    default: null
+  },
+  googleId: {
+    type: String,
+    default: null,
+    sparse: true
+  },
+  provider: {
+    type: String,
+    enum: ['credentials', 'google'],
+    default: 'credentials'
   },
   role: {
     type: String,
@@ -48,7 +61,7 @@ const userSchema = new Schema<IUser>({
   },
   sector: {
     type: String,
-    required: true
+    default: 'general'
   },
   avatarUrl: {
     type: String,
@@ -69,7 +82,9 @@ const userSchema = new Schema<IUser>({
   phoneNumber: {
     type: String,
     default: null,
-    trim: true
+    trim: true,
+    unique: true,
+    sparse: true
   },
   bio: {
     type: String,
@@ -79,13 +94,17 @@ const userSchema = new Schema<IUser>({
   deletedAt: {
     type: Date,
     default: null
+  },
+  isOnboarded: {
+    type: Boolean,
+    default: false
   }
 }, {
   timestamps: true
 });
 
 // Indexes
-userSchema.index({ email: 1 });
+
 userSchema.index({ role: 1 });
 userSchema.index({ sector: 1 });
 userSchema.index({ reputationScore: -1 });
